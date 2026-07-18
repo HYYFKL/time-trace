@@ -129,3 +129,159 @@ npm run preview
 - 数据加密及可选端到端同步
 - CSV 导入、日历视图和快捷打卡
 - 深色模式与主题
+
+# 发布流程
+
+## 1. 本地检查
+
+进入项目目录：
+
+```bash
+cd time-trace
+```
+
+查看修改：
+
+```bash
+git status
+```
+
+------
+
+## 2. 本地构建测试
+
+```bash
+npm run build
+```
+
+确认：
+
+```text
+✓ built
+PWA files generated
+```
+
+无报错。
+
+------
+
+## 3. 提交修改
+
+添加所有修改：
+
+```bash
+git add .
+```
+
+提交：
+
+```bash
+git commit -m "feat: 新增数据分析模块并升级至 v1.2.0"
+```
+
+------
+
+## 4. 推送 GitHub
+
+```bash
+git push origin main
+```
+
+等待：
+
+```text
+main -> main
+```
+
+------
+
+## 5. 等待 Vercel 自动部署
+
+打开：
+
+Vercel Dashboard
+
+进入：
+
+```
+time-trace
+→ Deployments
+```
+
+等待最新部署状态：
+
+```
+Building
+↓
+Ready
+```
+
+------
+
+## 6. 检查线上版本
+
+打开：
+
+```
+https://time-trace-flame.vercel.app
+```
+
+检查：
+
+- 首页正常
+- 原有数据存在
+- 统计页面正常
+- 月度趋势图正常
+- 工作日历正常
+- 年度统计正常
+
+------
+
+## 7. 手机更新 PWA
+
+如果手机桌面已有“时迹”：
+
+先关闭应用。
+
+打开浏览器访问：
+
+```
+https://time-trace-flame.vercel.app
+```
+
+等待加载完成。
+
+如果图标/页面未更新：
+
+Chrome：
+
+```
+设置
+→ 网站设置
+→ time-trace-flame.vercel.app
+→ 清除并重置
+```
+
+重新打开。
+
+------
+
+## 8. 发布完成后检查 Git
+
+确认：
+
+```bash
+git log --oneline -5
+```
+
+应该看到：
+
+```
+feat: 新增数据分析模块并升级至 v1.2.0
+```
+
+完成：
+
+```
+v1.2.0 发布
+```
