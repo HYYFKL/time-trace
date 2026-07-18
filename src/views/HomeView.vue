@@ -38,7 +38,7 @@ function onSaved(record) { editingRecord.value = null; selectedMonth.value = rec
 <template>
   <div class="home-view page-stack">
     <MonthSwitcher v-model="selectedMonth" />
-    <RecordForm :edit-record="editingRecord" @saved="onSaved" @cancel-edit="editingRecord = null" />
+    <RecordForm v-model:selected-month="selectedMonth" :edit-record="editingRecord" @saved="onSaved" @cancel-edit="editingRecord = null" />
     <StatsPanel :stats="monthStats" />
     <section class="records-section">
       <div class="section-heading plain"><div><span class="eyebrow">DETAILS</span><h2>本月记录</h2></div><span class="muted-count">{{ monthRecords.length }} 条</span></div>

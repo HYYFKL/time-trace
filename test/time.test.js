@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calculateWorkDuration, secondsToChinese } from '../src/utils/time.js'
-import { calculateMonthlyStats } from '../src/utils/statistics.js'
+import { alignDateToMonth, calculateWorkDuration, secondsToChinese } from '../src/utils/time.js'
+import { calculateMonthlyStats, getCalendarData, getMonthlyTrend, getYearStatistics } from '../src/utils/statistics.js'
 import { validateBackup } from '../src/utils/backup.js'
 import { createAllWorkbook, createMonthWorkbook } from '../src/utils/excel.js'
 
@@ -23,6 +23,11 @@ test('18:00 到次日 02:00 扣除 60 分钟为 7小时', () => {
   assert.equal(secondsToChinese(result), '7小时')
 })
 
+test('切换月份时保留日号，并将无效月底对齐到目标月最后一天', () => {
+  assert.equal(alignDateToMonth('2026-07-18', '2026-08'), '2026-08-18')
+  assert.equal(alignDateToMonth('2026-01-31', '2026-02'), '2026-02-28')
+})
+
 test('月度统计按总秒数计算并将平均值四舍五入到分钟', () => {
   const stats = calculateMonthlyStats([{ workSeconds: 36060 }, { workSeconds: 25200 }, { workSeconds: 37800 }])
   assert.deepEqual(stats, { workDays: 3, totalSeconds: 99060, averageSeconds: 33000, maxSeconds: 37800, minSeconds: 25200 })
@@ -40,4 +45,34 @@ test('单月与全部月份 Excel 包含明细和汇总工作表', () => {
 test('JSON 备份校验接受完整记录并拒绝缺失字段', () => {
   assert.equal(validateBackup({ app: 'TimeTrace', records: [sampleRecord] }).records.length, 1)
   assert.throws(() => validateBackup({ app: 'TimeTrace', records: [{ id: 'bad' }] }), /字段不完整/)
+})
+
+test('月度趋势与日历按真实月份生成并区分工作时长等级', () => {
+  const records = [
+    sampleRecord,
+    { ...sampleRecord, id: '2026-07-02', date: '2026-07-02', workSeconds: 8 * 3600 },
+    { ...sampleRecord, id: '2026-07-03', date: '2026-07-03', workSeconds: 10 * 3600 },
+  ]
+  const trend = getMonthlyTrend(records, '2026-07')
+  assert.equal(trend.length, 31)
+  assert.equal(trend[0].hours, 10)
+  assert.equal(trend[3].hours, null)
+  const calendar = getCalendarData(records, '2026-07')
+  assert.equal(calendar.leadingBlanks, 3)
+  assert.deepEqual(calendar.days.slice(0, 3).map((day) => day.level), ['deep', 'medium', 'deep'])
+})
+
+test('年度统计汇总12个月、最长工作日和最忙月份', () => {
+  const records = [
+    sampleRecord,
+    { ...sampleRecord, id: '2026-07-02', date: '2026-07-02', workSeconds: 8 * 3600 },
+    { ...sampleRecord, id: '2026-08-01', date: '2026-08-01', workSeconds: 12 * 3600 },
+    { ...sampleRecord, id: '2025-12-01', date: '2025-12-01', workSeconds: 20 * 3600 },
+  ]
+  const statistics = getYearStatistics(records, 2026)
+  assert.equal(statistics.months.length, 12)
+  assert.equal(statistics.workDays, 3)
+  assert.equal(statistics.totalSeconds, 108060)
+  assert.equal(statistics.longestWorkDays[0].date, '2026-08-01')
+  assert.equal(statistics.busiestMonth.month, '2026-07')
 })

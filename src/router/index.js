@@ -7,6 +7,7 @@ export default createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/statistics', name: 'statistics', component: () => import('../views/StatisticsView.vue') },
     { path: '/data', name: 'data', component: DataView },
     { path: '/settings', name: 'settings', component: SettingsView },
   ],

@@ -3,6 +3,7 @@ import { RouterLink } from 'vue-router'
 
 const items = [
   { to: '/', label: '首页', icon: '⌂' },
+  { to: '/statistics', label: '统计', icon: '⌁' },
   { to: '/data', label: '数据', icon: '⇩' },
   { to: '/settings', label: '设置', icon: '⚙' },
 ]

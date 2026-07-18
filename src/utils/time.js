@@ -74,6 +74,13 @@ export const formatDate = (date, pattern = 'M月D日') => dayjs(date).format(pat
 export const formatMonth = (month) => dayjs(`${month}-01`).format('YYYY年M月')
 export const shiftMonth = (month, amount) => dayjs(`${month}-01`).add(amount, 'month').format('YYYY-MM')
 
+export function alignDateToMonth(date, month) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return date
+  const targetMonth = dayjs(`${month}-01`)
+  const originalDay = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Number(date.slice(8, 10)) : 1
+  return targetMonth.date(Math.min(Math.max(originalDay, 1), targetMonth.daysInMonth())).format('YYYY-MM-DD')
+}
+
 export function formatWeekday(date) {
   return `星期${['日', '一', '二', '三', '四', '五', '六'][dayjs(date).day()]}`
 }

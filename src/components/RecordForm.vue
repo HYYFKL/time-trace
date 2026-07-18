@@ -3,10 +3,14 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRecordsStore } from '../stores/records'
 import { useSettingsStore } from '../stores/settings'
 import { useUiStore } from '../stores/ui'
-import { calculateWorkDuration, isPossibleCrossDay, normalizeTime, secondsToChinese, todayString } from '../utils/time'
+import { alignDateToMonth, calculateWorkDuration, isPossibleCrossDay, normalizeTime, secondsToChinese, todayString } from '../utils/time'
+import TimeField from './TimeField.vue'
 
-const props = defineProps({ editRecord: { type: Object, default: null } })
-const emit = defineEmits(['saved', 'cancel-edit'])
+const props = defineProps({
+  editRecord: { type: Object, default: null },
+  selectedMonth: { type: String, required: true },
+})
+const emit = defineEmits(['saved', 'cancel-edit', 'update:selectedMonth'])
 const recordsStore = useRecordsStore()
 const settingsStore = useSettingsStore()
 const ui = useUiStore()
@@ -31,6 +35,12 @@ watch(() => props.editRecord, async (record) => {
     await nextTick(); formElement.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   } else applyDefaults(true)
 }, { immediate: true })
+watch(() => props.selectedMonth, (month) => {
+  if (!props.editRecord && form.date.slice(0, 7) !== month) form.date = alignDateToMonth(form.date, month)
+}, { immediate: true })
+watch(() => form.date, (date) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date.slice(0, 7) !== props.selectedMonth) emit('update:selectedMonth', date.slice(0, 7))
+})
 
 const needsCrossDay = computed(() => isPossibleCrossDay(form.clockIn, form.clockOut))
 const previewSeconds = computed(() => calculateWorkDuration(form.clockIn, form.clockOut, form.breakMinutes, form.crossDay || needsCrossDay.value))
@@ -40,8 +50,15 @@ const previewText = computed(() => {
   if (previewSeconds.value < 0) return '工作时长不能小于 0'
   return secondsToChinese(previewSeconds.value, { showSeconds: settingsStore.settings.showSeconds })
 })
+const existingRecord = computed(() => recordsStore.find(form.date))
+const dateConflict = computed(() => Boolean(existingRecord.value && existingRecord.value.id !== props.editRecord?.id))
+const dateConflictMessage = computed(() => form.date === todayString()
+  ? '今天已添加，请编辑已有记录或删除后重新添加'
+  : '该日期已添加，请编辑已有记录或删除后重新添加')
 
 async function submit() {
+  if (recordsStore.loading || !recordsStore.initialized) return ui.notify('记录正在加载，请稍后再试', 'error')
+  if (dateConflict.value) return ui.notify(dateConflictMessage.value, 'error')
   if (!form.clockIn) return ui.notify('请填写早打卡时间', 'error')
   if (!form.clockOut) return ui.notify('请填写晚打卡时间', 'error')
   if (Number(form.breakMinutes) < 0) return ui.notify('休息时间不能小于 0', 'error')
@@ -56,9 +73,7 @@ async function submit() {
 
   const originalId = props.editRecord?.id
   const existing = recordsStore.find(form.date)
-  const overwritesAnotherRecord = existing && existing.id !== originalId
-  const overwritesOnAdd = !props.editRecord && existing
-  if ((overwritesAnotherRecord || overwritesOnAdd) && !window.confirm('该日期已经存在记录，是否覆盖原记录？')) return
+  if (existing && existing.id !== originalId) return ui.notify(dateConflictMessage.value, 'error')
 
   submitting.value = true
   try {
@@ -72,7 +87,7 @@ async function submit() {
     }
     if (originalId && originalId !== record.id) await recordsStore.remove(originalId)
     await recordsStore.save(record)
-    ui.notify(props.editRecord ? '记录已更新' : existing ? '原记录已覆盖' : '记录已添加')
+    ui.notify(props.editRecord ? '记录已更新' : '记录已添加')
     emit('saved', record)
     applyDefaults(true)
   } catch (error) {
@@ -86,22 +101,22 @@ function cancel() { applyDefaults(true); emit('cancel-edit') }
 <template>
   <section ref="formElement" class="card entry-card">
     <div class="section-heading">
-      <div><span class="eyebrow">{{ editRecord ? 'EDIT RECORD' : 'DAILY ENTRY' }}</span><h2>{{ editRecord ? '编辑打卡记录' : '记录今天' }}</h2></div>
+      <div class="entry-title"><h2>{{ editRecord ? '编辑打卡记录' : '记录今天' }}</h2><span class="eyebrow">{{ editRecord ? 'EDIT RECORD' : 'DAILY ENTRY' }}</span></div>
       <span v-if="editRecord" class="tag">编辑中</span>
     </div>
-    <form @submit.prevent="submit">
-      <label class="field field-date"><span>日期</span><input v-model="form.date" type="date" required /></label>
+    <form :class="{ 'entry-form-locked': dateConflict }" @submit.prevent="submit">
+      <label class="field field-inline field-date"><span>日期</span><input v-model="form.date" type="date" required /></label>
       <div class="field-row">
-        <label class="field"><span>早打卡</span><input v-model="form.clockIn" type="time" :step="settingsStore.settings.showSeconds ? 1 : 60" required /></label>
-        <label class="field"><span>晚打卡</span><input v-model="form.clockOut" type="time" :step="settingsStore.settings.showSeconds ? 1 : 60" required /></label>
+        <div class="field field-inline field-time"><span>早打卡</span><TimeField v-model="form.clockIn" label="早打卡" :step="settingsStore.settings.showSeconds ? 1 : 60" :disabled="dateConflict" /></div>
+        <div class="field field-inline field-time"><span>晚打卡</span><TimeField v-model="form.clockOut" label="晚打卡" :step="settingsStore.settings.showSeconds ? 1 : 60" :disabled="dateConflict" /></div>
       </div>
-      <label class="field"><span>休息时长 <small>分钟</small></span><input v-model.number="form.breakMinutes" type="number" min="0" inputmode="numeric" required /></label>
-      <label v-if="settingsStore.settings.showRemark" class="field"><span>备注 <small>选填</small></span><textarea v-model="form.remark" rows="2" maxlength="200" placeholder="今天有什么值得记录？"></textarea></label>
+      <label v-if="settingsStore.settings.showRemark" class="field field-inline field-remark"><span>备注</span><textarea v-model="form.remark" rows="1" maxlength="200" placeholder="请输入备注" :disabled="dateConflict"></textarea></label>
+      <p v-if="dateConflict" class="duplicate-notice" role="status">{{ dateConflictMessage }}</p>
       <div class="duration-preview" :class="{ warning: previewSeconds < 0 }">
         <div><span>预计工作时长</span><small v-if="needsCrossDay">将按跨天计算，保存时需确认</small></div><strong>{{ previewText }}</strong>
       </div>
       <div class="form-actions">
-        <button type="submit" class="button button-primary" :disabled="submitting">{{ submitting ? '保存中…' : editRecord ? '保存修改' : '添加记录' }}</button>
+        <button type="submit" class="button button-primary" :disabled="submitting || dateConflict || recordsStore.loading">{{ dateConflict ? (form.date === todayString() ? '今天已添加' : '该日期已添加') : submitting ? '保存中…' : editRecord ? '保存修改' : '添加记录' }}</button>
         <button v-if="editRecord" type="button" class="button button-ghost" @click="cancel">取消编辑</button>
       </div>
     </form>

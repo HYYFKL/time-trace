@@ -31,6 +31,18 @@ async function save() {
       <label class="toggle-row"><span><strong>显示备注字段</strong><small>在录入表单与记录卡片中展示</small></span><input v-model="form.showRemark" type="checkbox" role="switch" /></label>
       <button type="submit" class="button button-primary full-width">保存设置</button>
     </form>
-    <section class="card about-card"><div class="about-logo">时</div><div><h2>时迹 <small>TimeTrace</small></h2><p>轻量、离线、只属于你的个人工时记录工具。</p><span>版本 1.0.0 · 数据保存在本机</span></div></section>
+    <details class="card version-card">
+      <summary>
+        <img class="about-logo brand-icon" src="/icon.svg" alt="" aria-hidden="true" />
+        <span class="version-summary"><strong>版本信息</strong><small>TimeTrace v1.2.0</small></span>
+        <span class="version-chevron" aria-hidden="true">›</span>
+      </summary>
+      <div class="version-content">
+        <div class="version-heading"><div><span class="eyebrow">CURRENT VERSION</span><h2>时迹 v1.2.0</h2></div><span class="day-pill">最新版本</span></div>
+        <p>从记录工具升级为时间分析工具。</p>
+        <ul><li>月度工作时长趋势图</li><li>工作日历与时长等级</li><li>年度统计、月度对比与 TOP5</li></ul>
+        <span class="version-note">数据保存在本机 · 旧数据无需迁移</span>
+      </div>
+    </details>
   </div>
 </template>

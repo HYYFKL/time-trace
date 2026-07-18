@@ -10,16 +10,17 @@ const settingsStore = useSettingsStore()
 <template>
   <article class="record-card">
     <div class="record-head">
-      <div><strong>{{ formatDate(record.date) }}</strong><span>{{ formatWeekday(record.date) }}</span></div>
-      <span v-if="record.crossDay" class="tag">跨天</span>
+      <div class="record-date"><strong>{{ formatDate(record.date) }}</strong><span>{{ formatWeekday(record.date) }}</span><span v-if="record.crossDay" class="tag">跨天</span></div>
+      <strong class="record-work-time">{{ secondsToChinese(record.workSeconds, { showSeconds: settingsStore.settings.showSeconds }) }}</strong>
     </div>
-    <div class="record-duration"><span>实际工作</span><strong>{{ secondsToChinese(record.workSeconds, { showSeconds: settingsStore.settings.showSeconds }) }}</strong></div>
     <dl class="record-details">
       <div><dt>早打卡</dt><dd>{{ formatTimeDisplay(record.clockIn, settingsStore.settings.showSeconds, settingsStore.settings.timeFormat) }}</dd></div>
       <div><dt>晚打卡</dt><dd>{{ formatTimeDisplay(record.clockOut, settingsStore.settings.showSeconds, settingsStore.settings.timeFormat) }}<small v-if="record.crossDay"> 次日</small></dd></div>
       <div><dt>休息</dt><dd>{{ breakToChinese(record.breakMinutes) }}</dd></div>
     </dl>
-    <p v-if="settingsStore.settings.showRemark" class="record-remark"><span>备注</span>{{ record.remark || '无' }}</p>
-    <div class="record-actions"><button class="button button-ghost" @click="$emit('edit', record)">编辑</button><button class="button button-danger-ghost" @click="$emit('delete', record)">删除</button></div>
+    <div class="record-footer">
+      <p v-if="settingsStore.settings.showRemark" class="record-remark"><span>备注</span>{{ record.remark || '无' }}</p>
+      <div class="record-actions"><button class="button button-ghost" @click="$emit('edit', record)">编辑</button><button class="button button-danger-ghost" @click="$emit('delete', record)">删除</button></div>
+    </div>
   </article>
 </template>
