@@ -11,7 +11,7 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon.svg'],
+      includeAssets: ['favicon.svg', 'icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
         name: '时迹 TimeTrace',
         short_name: '时迹',
@@ -20,12 +20,15 @@ export default defineConfig({
         theme_color: '#07869a',
         background_color: '#f2f7f8',
         display: 'standalone',
-        start_url: '/',
+        // 从桌面图标启动时必须带 sharecode，否则站点会返回 403
+        start_url: '/?sharecode=A4M6RDFOT5',
         scope: '/',
         orientation: 'portrait-primary',
         icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
         ],
       },
       workbox: {
