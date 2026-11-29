@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { cloud } from '../cloud'
+import { backupSession, clearSessionBackup } from '../cloud/sessionBackup'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
@@ -27,6 +28,9 @@ export const useUserStore = defineStore('user', {
         if (!error && session) this.user = session.user || null
         cloud.auth.onAuthStateChange((_event, session) => {
           this.user = session?.user || null
+          // 登录后/token 刷新后同步备份，保证桌面图标恢复时拿到最新凭证
+          if (session) backupSession()
+          else clearSessionBackup()
         })
       } catch (error) {
         this.error = error?.message || '初始化登录状态失败'
@@ -91,6 +95,7 @@ export const useUserStore = defineStore('user', {
         this.user = completed.data.user || null
         this.codeSent = false
         this.verificationId = ''
+        if (this.user) await backupSession()
         return Boolean(this.user)
       } catch (error) {
         this.error = error?.message || '登录失败，请重试'
@@ -101,7 +106,10 @@ export const useUserStore = defineStore('user', {
     },
     async logout() {
       const { error } = await cloud.auth.signOut()
-      if (!error) this.user = null
+      if (!error) {
+        this.user = null
+        await clearSessionBackup()
+      }
       return !error
     },
     async requireSession() {
