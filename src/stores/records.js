@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { recordsDb } from '../db'
 import { calculateMonthlyStats, groupRecordsByMonth } from '../utils/statistics'
+import { queueDelete } from '../cloud/sync'
 
 export const useRecordsStore = defineStore('records', {
   state: () => ({ records: [], loading: false, initialized: false }),
@@ -25,9 +26,15 @@ export const useRecordsStore = defineStore('records', {
     },
     async remove(id) {
       await recordsDb.delete(id)
+      queueDelete(id)
       this.records = this.records.filter((record) => record.id !== id)
     },
-    async clear() { await recordsDb.clear(); this.records = [] },
+    async clear() {
+      const ids = this.records.map((record) => record.id)
+      await recordsDb.clear()
+      ids.forEach(queueDelete)
+      this.records = []
+    },
     async restore(records) { await recordsDb.putMany(records); await this.load() },
   },
 })

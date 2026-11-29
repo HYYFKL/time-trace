@@ -19,7 +19,7 @@ export const useSettingsStore = defineStore('settings', {
       this.loaded = true
     },
     async save(value) {
-      this.settings = { ...DEFAULT_SETTINGS, ...value }
+      this.settings = { ...DEFAULT_SETTINGS, ...value, updatedAt: new Date().toISOString() }
       await settingsDb.put(this.settings)
     },
     async restore(value) {

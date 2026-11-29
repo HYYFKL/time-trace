@@ -2,7 +2,11 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const port = Number(process.env.PORT) || 3000
+
 export default defineConfig({
+  server: { host: '0.0.0.0', port, allowedHosts: true },
+  preview: { host: '0.0.0.0', port, allowedHosts: true },
   plugins: [
     vue(),
     VitePWA({

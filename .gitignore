@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# WorkBuddy local tool files
+.workbuddy/
+*.genie
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

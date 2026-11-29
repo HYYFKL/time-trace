@@ -1,7 +1,7 @@
 {
   "name": "time-trace",
   "private": true,
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "手机端个人工时记录 PWA",
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@tencent-ai/workbuddy-cloud-sdk": "^0.1.4-dev.71e5d1e.202611161655",
     "dayjs": "^1.11.21",
     "echarts": "^6.1.0",
     "idb": "^8.0.3",
